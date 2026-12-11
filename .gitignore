@@ -1,0 +1,31 @@
+# Dependencies & logs
+node_modules/
+*.log
+.DS_Store
+
+# Cryptographic materials & MSP private keys (NEVER commit)
+network-certs/
+organizations/
+*.pem
+*.key
+*_sk
+
+# Local archives, academic deliverables & internal working drafts
+*.zip
+*.docx
+*.pptx
+Projet_applicatif .pdf
+INSTALL_FOR_AGENT.md
+ppt/
+docs/DOCUMENT_DE_CONCEPTION.md
+docs/GUIDE_ET_PREUVES.md
+docs/PPT_PROMPT_BLUEPRINT.md
+docs/SCRIPT_ORAL_10MIN.md
+docs/logos/
+docs/screenshots/01_org1_artist_dashboard.png
+docs/screenshots/02_org2_platform_streams.png
+docs/screenshots/03_blockchain_audit_history.png
+docs/screenshots/proof_05_journal_blockchain.png
+docs/screenshots/step1a_org1_register_form.png
+docs/screenshots/step2a_org2_streams_form.png
+docs/screenshots/step3a_org1_transfer_modal.png

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MusicChain — Hyperledger Fabric Smart Contract & Royalties</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="org1-mode">
+  <!-- TOP CHROME BAR (Spotify Desktop Style) -->
+  <header class="sp-topbar">
+    <div class="sp-top-left">
+      <div class="sp-logo" title="MusicChain on Hyperledger Fabric">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.59 14.42c-.18.3-.56.39-.86.21-2.36-1.44-5.33-1.77-8.83-.97-.34.08-.68-.13-.76-.47-.08-.34.13-.68.47-.76 3.83-.88 7.11-.5 9.77 1.12.3.18.39.57.21.87zm1.22-2.73c-.23.37-.71.49-1.08.26-2.7-1.66-6.82-2.14-10.01-1.17-.42.13-.86-.11-.99-.53-.13-.42.11-.86.53-.99 3.65-1.11 8.19-.57 11.29 1.34.37.23.49.72.26 1.09zm.11-2.84C14.68 8.93 9.33 8.75 6.23 9.69c-.5.15-1.02-.13-1.17-.63-.15-.5.13-1.02.63-1.17 3.56-1.08 9.47-.87 13.21 1.35.45.27.6.85.33 1.3-.27.45-.85.6-1.31.31z"/>
+        </svg>
+        <span class="sp-brand-name">MusicChain</span>
+      </div>
+      <div class="sp-nav-arrows">
+        <button id="btnRefresh" class="icon-circle-btn" title="Actualiser depuis Hyperledger Fabric">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sp-top-center">
+      <button id="btnHome" class="icon-circle-btn home-btn active" title="Smart Contract">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+          <path d="M12.5 3.247a1 1 0 0 0-1 0L4 7.577V20h4.5v-6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v6H20V7.577l-7.5-4.33z"/>
+        </svg>
+      </button>
+
+      <div class="sp-search-wrap">
+        <svg class="sp-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Filtrer la bibliothèque par titre, artiste, ISRC ou ID..." autocomplete="off" />
+        <span id="fabricStatusBadge" class="search-status-pill checking">Fabric...</span>
+      </div>
+    </div>
+
+    <div class="sp-top-right">
+      <div id="orgSwitcher" class="sp-org-pills" role="group" aria-label="Sélecteur d'organisation">
+        <button id="btnOrg1" class="sp-org-pill active" data-org="org1">
+          <span class="pill-dot org1"></span> Org1 Artiste
+        </button>
+        <button id="btnOrg2" class="sp-org-pill" data-org="org2">
+          <span class="pill-dot org2"></span> Org2 Plateforme
+        </button>
+      </div>
+
+      <button id="btnInitLedger" class="sp-init-btn" title="Initialiser TRACK001 & TRACK002 sur le registre">
+        InitLedger
+      </button>
+
+      <div id="avatarBadge" class="sp-avatar org1" title="Org1MSP — localhost:7051">A</div>
+    </div>
+  </header>
+
+  <!-- Toast Alert Banner -->
+  <div id="alertBox" class="sp-toast hidden"></div>
+
+  <!-- 3-COLUMN FULL-HEIGHT SHELL (NO BOTTOM PLAYER BAR) -->
+  <div class="sp-shell">
+    <!-- LEFT SIDEBAR: LEDGER LIBRARY -->
+    <aside class="sp-panel sp-library">
+      <div class="lib-header">
+        <div class="lib-title">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M3 22a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v18a1 1 0 0 1-1 1zM15.5 2.134A1 1 0 0 0 14 3v18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6.464a1 1 0 0 0-.5-.866l-6-3.464zM9 2a1 1 0 0 0-1 1v18a1 1 0 1 0 2 0V3a1 1 0 0 0-1-1z"/>
+          </svg>
+          <span>Bibliothèque Ledger</span>
+        </div>
+        <button id="btnQuickCreate" class="icon-ghost-btn" title="Ouvrir le Smart Contract">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="lib-chips">
+        <button class="chip active" data-lib-filter="all">Œuvres</button>
+        <button class="chip" data-lib-filter="earning">Avec revenus</button>
+      </div>
+
+      <div class="lib-meta-row">
+        <span id="libPeerLabel">Peer localhost:7051</span>
+        <span id="libCountLabel">0 titres</span>
+      </div>
+
+      <div id="libraryList" class="lib-list">
+        <div class="lib-empty">Chargement depuis Hyperledger Fabric...</div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: SMART CONTRACT WORKSPACE (FRONT AND CENTER) -->
+    <main class="sp-panel sp-main">
+      <div class="main-gradient-header">
+        <div class="main-filter-bar">
+          <button class="sp-tab active" data-view="ledger">Registre Partagé</button>
+          <button id="tabAction" class="sp-tab" data-view="action">Enregistrer (Org1)</button>
+          <button class="sp-tab" data-view="logs">Journal Blockchain</button>
+        </div>
+
+        <div class="welcome-row">
+          <div>
+            <h1 id="mainHeading">Espace Artiste & Label</h1>
+            <p id="activeOrgNotice" class="main-subtitle">
+              Connecté en tant que <strong>Org1MSP</strong> • Canal <code>mychannel</code> • Chaincode <code>music-royalties</code>
+            </p>
+          </div>
+          <span id="ledgerReaderTag" class="msp-chip org1">Org1MSP • :7051</span>
+        </div>
+
+        <!-- Compact KPI Strip -->
+        <section class="quick-grid">
+          <div class="quick-tile">
+            <div class="quick-art art-purple">♫</div>
+            <div class="quick-info">
+              <span class="quick-label">Œuvres</span>
+              <strong id="statTracks">0</strong>
+            </div>
+          </div>
+          <div class="quick-tile">
+            <div class="quick-art art-green">▶</div>
+            <div class="quick-info">
+              <span class="quick-label">Écoutes totales</span>
+              <strong id="statStreams">0</strong>
+            </div>
+          </div>
+          <div class="quick-tile">
+            <div class="quick-art art-gold">€</div>
+            <div class="quick-info">
+              <span class="quick-label">Royalties</span>
+              <strong id="statRoyalties">0.00 €</strong>
+            </div>
+          </div>
+          <button type="button" id="quickActionTile" class="quick-tile quick-action-tile">
+            <div id="quickActionIcon" class="quick-art art-blue">+</div>
+            <div class="quick-info">
+              <span id="quickActionLabel" class="quick-label">Action Org1</span>
+              <strong id="quickActionTitle" style="font-size:0.88rem; white-space:nowrap;">Ajouter un titre</strong>
+            </div>
+          </button>
+        </section>
+      </div>
+
+      <!-- VIEW 1: REGISTRE PARTAGÉ DES ŒUVRES (EXACT DETAILED CARDS IN SPOTIFY DARK THEME) -->
+      <div id="viewLedger" class="main-content-section">
+        <div class="section-head">
+          <h2>Registre Partagé des Œuvres</h2>
+          <span id="ledgerPillBadge" class="msp-chip org1">Lecture via Org1MSP</span>
+        </div>
+
+        <div id="ledgerTracksList" class="ledger-cards-list">
+          <div class="lib-empty">Chargement du registre Hyperledger Fabric...</div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: DEDICATED SMART CONTRACT ACTION FORM -->
+      <div id="viewAction" class="main-content-section hidden">
+        <div class="section-head">
+          <h2 id="contractActionHeading">Smart Contract — Enregistrer une œuvre (Org1MSP)</h2>
+          <span class="section-sub">Exécuté sur <code>mychannel</code> / <code>music-royalties</code></span>
+        </div>
+        <div id="dedicatedActionMount"></div>
+      </div>
+
+      <!-- FORM STORAGE (Mounted into inline or dedicated tab) -->
+      <div id="formsStorage" class="hidden">
+        <!-- ORG1 FORM -->
+        <div id="panelOrg1" class="sp-form-card">
+          <div class="form-card-top">
+            <div>
+              <h3>Fonction <code>RegisterTrack(...)</code></h3>
+              <p class="muted-sm">Réservé à <strong>Org1MSP</strong>. La somme des pourcentages des ayants droit doit être strictement égale à <strong>100 %</strong>.</p>
+            </div>
+            <span class="msp-chip org1">Action Org1MSP</span>
+          </div>
+
+          <form id="registerTrackForm">
+            <div class="sp-form-grid">
+              <div class="sp-field">
+                <label for="trackId">ID du titre *</label>
+                <input type="text" id="trackId" placeholder="ex: TRACK004" required />
+              </div>
+              <div class="sp-field">
+                <label for="isrc">Code ISRC</label>
+                <input type="text" id="isrc" placeholder="ex: FR-ABC-26-00004" />
+              </div>
+              <div class="sp-field">
+                <label for="title">Titre de l'œuvre *</label>
+                <input type="text" id="title" placeholder="ex: Casablanca Glow" required />
+              </div>
+              <div class="sp-field">
+                <label for="artistName">Nom de l'artiste *</label>
+                <input type="text" id="artistName" placeholder="ex: Salma R." required />
+              </div>
+              <div class="sp-field">
+                <label for="royaltyPerStream">Tarif par écoute (€ / stream) *</label>
+                <input type="number" id="royaltyPerStream" step="0.0001" min="0.0001" value="0.004" required />
+              </div>
+            </div>
+
+            <div class="holders-box">
+              <div class="holders-top">
+                <span>Ayants droit & Clé de partage des Royalties</span>
+                <span id="percentTotalBadge" class="pct-pill valid">Total : 100%</span>
+              </div>
+              <div id="holdersContainer"></div>
+              <button type="button" id="btnAddHolder" class="sp-btn-ghost sm">+ Ajouter un ayant droit</button>
+            </div>
+
+            <button type="submit" class="sp-btn-green full">
+              Exécuter RegisterTrack sur Hyperledger Fabric (Org1MSP)
+            </button>
+          </form>
+        </div>
+
+        <!-- ORG2 FORM -->
+        <div id="panelOrg2" class="sp-form-card hidden">
+          <div class="form-card-top">
+            <div>
+              <h3>Fonction <code>RecordStreams(trackId, streamsCount)</code></h3>
+              <p class="muted-sm">Réservé à <strong>Org2MSP</strong> (Plateforme). Le Smart Contract calcule <code>streams × tarif</code> et crédite chaque ayant droit automatiquement.</p>
+            </div>
+            <span class="msp-chip org2">Action Org2MSP</span>
+          </div>
+
+          <form id="recordStreamsForm">
+            <div class="sp-form-grid two-col">
+              <div class="sp-field">
+                <label for="streamTrackSelect">Œuvre écoutée *</label>
+                <select id="streamTrackSelect" required>
+                  <option value="">-- Choisir un titre --</option>
+                </select>
+              </div>
+              <div class="sp-field">
+                <label for="streamsCount">Nombre de nouvelles écoutes *</label>
+                <input type="number" id="streamsCount" min="1" step="1" value="10000" required />
+              </div>
+            </div>
+
+            <div id="streamPreviewBox" class="sp-preview hidden"></div>
+
+            <div class="org2-btn-row">
+              <button type="submit" class="sp-btn-green">
+                Exécuter RecordStreams & Distribuer (Org2MSP)
+              </button>
+              <button id="btnTestUnauthorized" type="button" class="sp-btn-danger-ghost">
+                Test Sécurité : RegisterTrack depuis Org2 (doit échouer)
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- VIEW 2: TRANSACTION LOGS -->
+      <div id="viewLogs" class="main-content-section hidden">
+        <div class="section-head">
+          <h2>Journal des Transactions & Requêtes</h2>
+          <button id="btnClearLogs" class="sp-btn-ghost sm">Effacer</button>
+        </div>
+        <p class="section-sub" style="margin-bottom: 0.75rem;">
+          Trace en direct des appels REST vers les peers <code>Org1MSP (:7051)</code> et <code>Org2MSP (:9051)</code>.
+        </p>
+        <div id="txLog" class="tx-log">
+          <div class="log-entry info">Prêt. Sélectionnez une organisation (Org1 ou Org2) et exécutez une fonction du Smart Contract.</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: TRACK ROYALTY INSPECTOR -->
+    <aside class="sp-panel sp-inspector">
+      <div class="insp-header">
+        <span id="inspTopTag" class="insp-kicker">Inspecteur Blockchain</span>
+        <span id="inspTrackId" class="insp-id">—</span>
+      </div>
+
+      <div id="inspectorEmpty" class="insp-empty">
+        <div class="insp-empty-icon">♫</div>
+        <p>Sélectionnez une œuvre dans la Bibliothèque à gauche pour inspecter ses droits, ses revenus et son historique Fabric.</p>
+      </div>
+
+      <div id="inspectorBody" class="hidden">
+        <!-- Compact Sleek Cover Banner (fits without scrolling!) -->
+        <div id="inspCover" class="insp-cover">
+          <div class="cover-badge">HYPERLEDGER FABRIC • LEDGER ASSET</div>
+          <div>
+            <div id="inspCoverTitle" class="cover-title">Titre</div>
+            <div id="inspCoverSub" class="cover-sub">Artiste</div>
+          </div>
+        </div>
+
+        <div class="insp-track-row">
+          <div>
+            <h2 id="inspTitle" class="insp-title">—</h2>
+            <p id="inspArtist" class="insp-artist">—</p>
+          </div>
+          <span class="verified-check" title="Actif vérifié sur Hyperledger Fabric">✓</span>
+        </div>
+
+        <div class="insp-kpi-strip">
+          <div>
+            <span>Écoutes</span>
+            <strong id="inspStreams">0</strong>
+          </div>
+          <div>
+            <span>Tarif</span>
+            <strong id="inspRate">0.004 €</strong>
+          </div>
+          <div>
+            <span>Royalties</span>
+            <strong id="inspRoyalties" class="green-text">0.00 €</strong>
+          </div>
+        </div>
+
+        <!-- Royalty Distribution Card -->
+        <div class="insp-card">
+          <div class="insp-card-head">
+            <h3>Répartition</h3>
+            <span class="muted-xs">Smart Contract</span>
+          </div>
+          <div id="inspSplitBar" class="split-bar"></div>
+          <div id="inspHoldersList" class="insp-holders"></div>
+        </div>
+
+        <!-- Actions & Audit Card -->
+        <div class="insp-card">
+          <div class="insp-card-head">
+            <h3>Actions & Audit</h3>
+            <span id="inspCreatedBy" class="muted-xs">Org1MSP</span>
+          </div>
+          <p id="inspMetaText" class="muted-xs" style="margin-bottom: 0.75rem;"></p>
+          <div class="insp-actions">
+            <button id="btnInspStreams" class="sp-btn-green full hidden">+1 000 écoutes rapides (Org2)</button>
+            <button id="btnInspTransfer" class="sp-btn-outline full">Transférer / Modifier les droits (Org1)</button>
+            <button id="btnInspHistory" class="sp-btn-dark full">Historique Blockchain (TxID)</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL: BLOCKCHAIN AUDIT HISTORY -->
+  <div id="historyModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="historyModalTitle">Historique Blockchain</h3>
+        <button class="modal-close" data-close="historyModal">&times;</button>
+      </div>
+      <div id="historyModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: TRANSFER RIGHTS (ORG1) -->
+  <div id="transferModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="transferModalTitle">Transférer / Modifier les droits</h3>
+        <button class="modal-close" data-close="transferModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-sm" style="margin-bottom: 1rem;">
+          Réservé à <strong>Org1MSP</strong>. Les gains déjà acquis des ayants droit existants sont conservés ; les nouvelles écoutes suivront la nouvelle répartition.
+        </p>
+        <form id="transferRightsForm">
+          <input type="hidden" id="transferTrackId" />
+          <div class="holders-top" style="margin-bottom: 0.6rem;">
+            <span>Nouvelle répartition</span>
+            <span id="transferPercentBadge" class="pct-pill valid">Total : 100%</span>
+          </div>
+          <div id="transferHoldersContainer"></div>
+          <button type="button" id="btnAddTransferHolder" class="sp-btn-ghost sm">+ Ajouter un ayant droit</button>
+          <div class="modal-actions">
+            <button type="button" class="sp-btn-ghost" data-close="transferModal">Annuler</button>
+            <button type="submit" class="sp-btn-green">Valider sur Hyperledger Fabric</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

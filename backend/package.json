@@ -1,0 +1,15 @@
+{
+  "name": "music-royalties-backend",
+  "version": "1.0.0",
+  "description": "REST API connecting Frontend to Hyperledger Fabric (Org1 Artist & Org2 Platform)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.12.2",
+    "@hyperledger/fabric-gateway": "^1.7.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
